@@ -255,7 +255,7 @@ export default function PedidosDiaGrid({
                     <div className="text-xs font-normal text-brand-brown/50">{p.unit}</div>
                   </th>
                 ))}
-                <th className="min-w-[100px] px-2 py-2 text-center font-medium text-brand-brown">
+                <th className="sticky right-0 z-10 min-w-[100px] bg-brand-cream px-2 py-2 text-center font-medium text-brand-brown shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
                   Valor
                 </th>
               </tr>
@@ -347,7 +347,7 @@ export default function PedidosDiaGrid({
                       </td>
                     );
                   })}
-                  <td className="px-2 py-2 text-center align-top font-medium text-brand-brown">
+                  <td className="sticky right-0 z-10 bg-white px-2 py-2 text-center align-top font-medium text-brand-brown shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
                     {formatBRL(rowTotal(customer.id))}
                   </td>
                 </tr>
@@ -361,7 +361,7 @@ export default function PedidosDiaGrid({
                 >
                   Total do dia
                 </td>
-                <td className="px-2 py-2 text-center">
+                <td className="sticky right-0 z-10 bg-brand-cream px-2 py-2 text-center shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
                   {formatBRL(visibleCustomers.reduce((sum, c) => sum + rowTotal(c.id), 0))}
                 </td>
               </tr>
