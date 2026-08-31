@@ -80,6 +80,10 @@ export default function PedidosDiaGrid({
     setSearchOpen(false);
   }
 
+  function removeCustomer(id: string) {
+    setVisibleIds((prev) => prev.filter((existing) => existing !== id));
+  }
+
   function rowStatus(customerId: string): Status {
     let saving = false;
     let erro = false;
@@ -265,6 +269,14 @@ export default function PedidosDiaGrid({
                 <tr key={customer.id} className="border-b border-brand-tanLight/60 last:border-0">
                   <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium text-brand-brown">
                     <span className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => removeCustomer(customer.id)}
+                        title="Remover cliente desse dia"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs text-brand-brown/50 hover:bg-red-100 hover:text-red-600"
+                      >
+                        ✕
+                      </button>
                       {customer.name}
                       {rowStatus(customer.id) === "saved" && (
                         <span title="Salvo no banco de dados">✔️</span>

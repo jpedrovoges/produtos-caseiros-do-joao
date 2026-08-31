@@ -25,7 +25,8 @@ export async function createProduct(formData: FormData) {
 
 export async function updateProduct(id: string, fields: { name?: string; unit?: string; price?: number }) {
   const supabase = await createClient();
-  await supabase.from("products").update(fields).eq("id", id);
+  const { error } = await supabase.from("products").update(fields).eq("id", id);
+  if (error) throw error;
   revalidatePath("/produtos");
   revalidatePath("/pedidos");
   revalidatePath("/relatorios");
