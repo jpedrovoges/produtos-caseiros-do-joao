@@ -43,13 +43,6 @@ export default async function ClientesPage() {
             className="w-full rounded-lg border border-brand-tanLight px-3 py-2 text-sm focus:border-brand-brown focus:outline-none"
           />
         </div>
-        <div className="flex-1 basis-32">
-          <label className="mb-1 block text-xs font-medium text-brand-brown">Bairro</label>
-          <input
-            name="neighborhood"
-            className="w-full rounded-lg border border-brand-tanLight px-3 py-2 text-sm focus:border-brand-brown focus:outline-none"
-          />
-        </div>
         <button
           type="submit"
           className="rounded-lg bg-brand-brown px-4 py-2 text-sm font-medium text-white hover:bg-brand-brownDark"

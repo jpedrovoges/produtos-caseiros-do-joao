@@ -13,7 +13,6 @@ export default function ClientesTable({ customers }: { customers: Customer[] }) 
             <th className="px-3 py-2 font-medium">Nome</th>
             <th className="px-3 py-2 font-medium">Telefone</th>
             <th className="px-3 py-2 font-medium">Endereço</th>
-            <th className="px-3 py-2 font-medium">Bairro</th>
             <th className="px-3 py-2 font-medium">Ativo</th>
           </tr>
         </thead>
@@ -31,7 +30,6 @@ function Row({ customer }: { customer: Customer }) {
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.phone || "");
   const [address, setAddress] = useState(customer.address || "");
-  const [neighborhood, setNeighborhood] = useState(customer.neighborhood || "");
   const [active, setActive] = useState(customer.active);
 
   function commit() {
@@ -39,7 +37,6 @@ function Row({ customer }: { customer: Customer }) {
       name,
       phone: phone || null,
       address: address || null,
-      neighborhood: neighborhood || null,
     });
   }
 
@@ -52,9 +49,8 @@ function Row({ customer }: { customer: Customer }) {
   const inputClass =
     "w-full min-w-[90px] rounded-md border border-transparent px-2 py-1 hover:border-brand-tanLight focus:border-brand-brown focus:outline-none";
 
-  const mapsQuery = [address, neighborhood].filter(Boolean).join(", ");
-  const mapsUrl = mapsQuery
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`
+  const mapsUrl = address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
     : null;
 
   return (
@@ -85,14 +81,6 @@ function Row({ customer }: { customer: Customer }) {
             </a>
           )}
         </div>
-      </td>
-      <td className="px-3 py-2">
-        <input
-          value={neighborhood}
-          onChange={(e) => setNeighborhood(e.target.value)}
-          onBlur={commit}
-          className={inputClass}
-        />
       </td>
       <td className="px-3 py-2">
         <input type="checkbox" className="chk" checked={active} onChange={toggleActive} />

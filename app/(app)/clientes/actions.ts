@@ -8,10 +8,9 @@ export async function createCustomer(formData: FormData) {
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").trim() || null;
   const address = String(formData.get("address") || "").trim() || null;
-  const neighborhood = String(formData.get("neighborhood") || "").trim() || null;
   if (!name) return;
 
-  await supabase.from("customers").insert({ name, phone, address, neighborhood });
+  await supabase.from("customers").insert({ name, phone, address });
   revalidatePath("/clientes");
   revalidatePath("/pedidos");
 }
@@ -22,7 +21,6 @@ export async function updateCustomer(
     name?: string;
     phone?: string | null;
     address?: string | null;
-    neighborhood?: string | null;
   }
 ) {
   const supabase = await createClient();
