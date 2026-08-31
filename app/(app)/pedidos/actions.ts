@@ -51,7 +51,8 @@ export async function upsertItem(params: {
         .from("order_items")
         .delete()
         .eq("order_id", order.id)
-        .eq("product_id", productId);
+        .eq("product_id", productId)
+        .eq("type", type);
 
       const { count } = await supabase
         .from("order_items")
@@ -85,7 +86,7 @@ export async function upsertItem(params: {
       type,
       observacao: observacao || null,
     },
-    { onConflict: "order_id,product_id" }
+    { onConflict: "order_id,product_id,type" }
   );
 
   if (error) throw error;

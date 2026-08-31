@@ -10,10 +10,6 @@ body {
   color: #40280f;
 }
 
-input[type="number"]::-webkit-inner-spin-button {
-  opacity: 1;
-}
-
 @layer components {
   .chk {
     appearance: none;

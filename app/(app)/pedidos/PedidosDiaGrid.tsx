@@ -3,20 +3,24 @@
 import { useState } from "react";
 import { upsertItem } from "./actions";
 import { formatBRL } from "@/lib/utils";
-import type { Product, Customer, OrderItemType } from "@/types/database";
+import type { Product, Customer } from "@/types/database";
 
 export interface CellState {
   quantity: number;
-  type: OrderItemType;
+  trocaQuantity: number;
   observacao: string;
 }
 
 type Status = "idle" | "saving" | "saved" | "erro";
 
-const EMPTY_CELL: CellState = { quantity: 0, type: "venda", observacao: "" };
+const EMPTY_CELL: CellState = { quantity: 0, trocaQuantity: 0, observacao: "" };
 
 function cellKey(customerId: string, productId: string) {
   return `${customerId}:${productId}`;
+}
+
+function digitsOnly(value: string) {
+  return Number(value.replace(/[^0-9]/g, "")) || 0;
 }
 
 export default function PedidosDiaGrid({
@@ -40,7 +44,16 @@ export default function PedidosDiaGrid({
     return flat;
   });
   const [status, setStatus] = useState<Record<string, Status>>({});
-  const [openNote, setOpenNote] = useState<string | null>(null);
+  const [showTroca, setShowTroca] = useState<Record<string, boolean>>(() => {
+    const shown: Record<string, boolean> = {};
+    for (const key of Object.keys(initialData).flatMap((customerId) =>
+      Object.keys(initialData[customerId]).map((productId) => cellKey(customerId, productId))
+    )) {
+      const [customerId, productId] = key.split(":");
+      if ((initialData[customerId]?.[productId]?.trocaQuantity ?? 0) > 0) shown[key] = true;
+    }
+    return shown;
+  });
   const [visibleIds, setVisibleIds] = useState<string[]>(() => {
     const ids = Object.keys(initialData);
     return customers.filter((c) => ids.includes(c.id)).map((c) => c.id);
@@ -53,8 +66,7 @@ export default function PedidosDiaGrid({
   function rowTotal(customerId: string) {
     return products.reduce((sum, product) => {
       const cell = getCell(customerId, product.id);
-      const value = cell.quantity * product.price;
-      return sum + (cell.type === "troca" ? -value : value);
+      return sum + (cell.quantity - cell.trocaQuantity) * product.price;
     }, 0);
   }
 
@@ -68,17 +80,33 @@ export default function PedidosDiaGrid({
     return cells[cellKey(customerId, productId)] || EMPTY_CELL;
   }
 
-  async function save(customerId: string, productId: string, cell: CellState) {
-    const key = cellKey(customerId, productId);
+  async function saveVenda(customerId: string, productId: string, quantity: number) {
+    const key = cellKey(customerId, productId) + ":venda";
+    setStatus((prev) => ({ ...prev, [key]: "saving" }));
+    try {
+      await upsertItem({ customerId, date, productId, type: "venda", quantity, observacao: "" });
+      setStatus((prev) => ({ ...prev, [key]: "saved" }));
+    } catch {
+      setStatus((prev) => ({ ...prev, [key]: "erro" }));
+    }
+  }
+
+  async function saveTroca(
+    customerId: string,
+    productId: string,
+    trocaQuantity: number,
+    observacao: string
+  ) {
+    const key = cellKey(customerId, productId) + ":troca";
     setStatus((prev) => ({ ...prev, [key]: "saving" }));
     try {
       await upsertItem({
         customerId,
         date,
         productId,
-        quantity: cell.quantity,
-        type: cell.type,
-        observacao: cell.observacao,
+        type: "troca",
+        quantity: trocaQuantity,
+        observacao,
       });
       setStatus((prev) => ({ ...prev, [key]: "saved" }));
     } catch {
@@ -91,30 +119,44 @@ export default function PedidosDiaGrid({
     setCells((prev) => ({ ...prev, [key]: { ...(prev[key] || EMPTY_CELL), quantity } }));
   }
 
+  function updateTrocaQuantity(customerId: string, productId: string, trocaQuantity: number) {
+    const key = cellKey(customerId, productId);
+    setCells((prev) => ({ ...prev, [key]: { ...(prev[key] || EMPTY_CELL), trocaQuantity } }));
+  }
+
   function updateObservacao(customerId: string, productId: string, observacao: string) {
     const key = cellKey(customerId, productId);
     setCells((prev) => ({ ...prev, [key]: { ...(prev[key] || EMPTY_CELL), observacao } }));
   }
 
-  function commit(customerId: string, productId: string) {
-    const key = cellKey(customerId, productId);
-    const cell = cells[key] || EMPTY_CELL;
-    save(customerId, productId, cell);
+  function commitVenda(customerId: string, productId: string) {
+    const cell = cells[cellKey(customerId, productId)] || EMPTY_CELL;
+    saveVenda(customerId, productId, cell.quantity);
+  }
+
+  function commitTroca(customerId: string, productId: string) {
+    const cell = cells[cellKey(customerId, productId)] || EMPTY_CELL;
+    saveTroca(customerId, productId, cell.trocaQuantity, cell.observacao);
   }
 
   function toggleTroca(customerId: string, productId: string) {
     const key = cellKey(customerId, productId);
-    setCells((prev) => {
-      const current = prev[key] || EMPTY_CELL;
-      const updated: CellState = {
-        ...current,
-        type: current.type === "troca" ? "venda" : "troca",
-      };
-      save(customerId, productId, updated);
-      return { ...prev, [key]: updated };
-    });
-    setOpenNote((prev) => (prev === key ? prev : key));
+    const willShow = !showTroca[key];
+    setShowTroca((prev) => ({ ...prev, [key]: willShow }));
+    if (!willShow) {
+      setCells((prev) => ({
+        ...prev,
+        [key]: { ...(prev[key] || EMPTY_CELL), trocaQuantity: 0, observacao: "" },
+      }));
+      saveTroca(customerId, productId, 0, "");
+    }
   }
+
+  const numericInputProps = {
+    type: "text" as const,
+    inputMode: "numeric" as const,
+    pattern: "[0-9]*",
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -152,103 +194,131 @@ export default function PedidosDiaGrid({
           Nenhum pedido lançado ainda nesse dia. Use o campo acima para adicionar um cliente.
         </p>
       ) : (
-      <div className="overflow-x-auto rounded-xl border border-brand-tanLight bg-white">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-brand-tanLight bg-brand-cream">
-            <th className="sticky left-0 z-10 bg-brand-cream px-3 py-2 text-left font-medium text-brand-brown">
-              Cliente
-            </th>
-            {products.map((p) => (
-              <th key={p.id} className="min-w-[120px] px-2 py-2 text-center font-medium text-brand-brown">
-                {p.name}
-                <div className="text-xs font-normal text-brand-brown/50">{p.unit}</div>
-              </th>
-            ))}
-            <th className="min-w-[100px] px-2 py-2 text-center font-medium text-brand-brown">Valor</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visibleCustomers.map((customer) => (
-            <tr key={customer.id} className="border-b border-brand-tanLight/60 last:border-0">
-              <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium text-brand-brown">
-                {customer.name}
-              </td>
-              {products.map((product) => {
-                const cell = getCell(customer.id, product.id);
-                const key = cellKey(customer.id, product.id);
-                const st = status[key] || "idle";
-                const isTroca = cell.type === "troca";
-                const showNote = openNote === key || cell.observacao.length > 0;
-                return (
-                  <td key={product.id} className="px-2 py-2 align-top">
-                    <div className="flex flex-col items-center gap-1">
-                      <div className="relative">
-                        <input
-                          type="number"
-                          min={0}
-                          step="1"
-                          value={cell.quantity || ""}
-                          onChange={(e) =>
-                            updateQuantity(customer.id, product.id, Number(e.target.value) || 0)
-                          }
-                          onBlur={() => commit(customer.id, product.id)}
-                          className={`w-16 rounded-md border px-2 py-1 text-center focus:outline-none ${
-                            isTroca
-                              ? "border-amber-400 bg-amber-50"
-                              : "border-brand-tanLight focus:border-brand-brown"
-                          }`}
-                        />
-                        {st === "saving" && (
-                          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand-tan" />
-                        )}
-                        {st === "erro" && (
-                          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
-                        )}
-                      </div>
-                      <label className="flex items-center gap-1.5 text-xs text-brand-brown/70">
-                        <input
-                          type="checkbox"
-                          className="chk"
-                          checked={isTroca}
-                          onChange={() => toggleTroca(customer.id, product.id)}
-                        />
-                        troca
-                      </label>
-                      {showNote && (
-                        <input
-                          type="text"
-                          placeholder="obs. da troca"
-                          value={cell.observacao}
-                          onChange={(e) =>
-                            updateObservacao(customer.id, product.id, e.target.value)
-                          }
-                          onBlur={() => commit(customer.id, product.id)}
-                          className="w-28 rounded-md border border-brand-tanLight px-1.5 py-1 text-xs focus:border-brand-brown focus:outline-none"
-                        />
-                      )}
-                    </div>
+        <div className="overflow-x-auto rounded-xl border border-brand-tanLight bg-white">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-brand-tanLight bg-brand-cream">
+                <th className="sticky left-0 z-10 bg-brand-cream px-3 py-2 text-left font-medium text-brand-brown">
+                  Cliente
+                </th>
+                {products.map((p) => (
+                  <th
+                    key={p.id}
+                    className="min-w-[120px] px-2 py-2 text-center font-medium text-brand-brown"
+                  >
+                    {p.name}
+                    <div className="text-xs font-normal text-brand-brown/50">{p.unit}</div>
+                  </th>
+                ))}
+                <th className="min-w-[100px] px-2 py-2 text-center font-medium text-brand-brown">
+                  Valor
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleCustomers.map((customer) => (
+                <tr key={customer.id} className="border-b border-brand-tanLight/60 last:border-0">
+                  <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium text-brand-brown">
+                    {customer.name}
                   </td>
-                );
-              })}
-              <td className="px-2 py-2 text-center align-top font-medium text-brand-brown">
-                {formatBRL(rowTotal(customer.id))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="bg-brand-cream font-semibold text-brand-brown">
-            <td className="sticky left-0 z-10 bg-brand-cream px-3 py-2" colSpan={products.length + 1}>
-              Total do dia
-            </td>
-            <td className="px-2 py-2 text-center">
-              {formatBRL(visibleCustomers.reduce((sum, c) => sum + rowTotal(c.id), 0))}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-      </div>
+                  {products.map((product) => {
+                    const cell = getCell(customer.id, product.id);
+                    const key = cellKey(customer.id, product.id);
+                    const vendaStatus = status[key + ":venda"] || "idle";
+                    const trocaStatus = status[key + ":troca"] || "idle";
+                    const trocaOpen = !!showTroca[key];
+                    return (
+                      <td key={product.id} className="px-2 py-2 align-top">
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="relative">
+                            <input
+                              {...numericInputProps}
+                              value={cell.quantity || ""}
+                              onChange={(e) =>
+                                updateQuantity(customer.id, product.id, digitsOnly(e.target.value))
+                              }
+                              onBlur={() => commitVenda(customer.id, product.id)}
+                              className="w-16 rounded-md border border-brand-tanLight px-2 py-1 text-center focus:border-brand-brown focus:outline-none"
+                            />
+                            {vendaStatus === "saving" && (
+                              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand-tan" />
+                            )}
+                            {vendaStatus === "erro" && (
+                              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
+                            )}
+                          </div>
+
+                          <label className="flex items-center gap-1.5 text-xs text-brand-brown/70">
+                            <input
+                              type="checkbox"
+                              className="chk"
+                              checked={trocaOpen}
+                              onChange={() => toggleTroca(customer.id, product.id)}
+                            />
+                            troca
+                          </label>
+
+                          {trocaOpen && (
+                            <div className="flex flex-col items-center gap-1">
+                              <div className="relative">
+                                <input
+                                  {...numericInputProps}
+                                  placeholder="qtd. troca"
+                                  value={cell.trocaQuantity || ""}
+                                  onChange={(e) =>
+                                    updateTrocaQuantity(
+                                      customer.id,
+                                      product.id,
+                                      digitsOnly(e.target.value)
+                                    )
+                                  }
+                                  onBlur={() => commitTroca(customer.id, product.id)}
+                                  className="w-16 rounded-md border border-amber-400 bg-amber-50 px-2 py-1 text-center focus:outline-none"
+                                />
+                                {trocaStatus === "saving" && (
+                                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand-tan" />
+                                )}
+                                {trocaStatus === "erro" && (
+                                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                placeholder="obs. da troca"
+                                value={cell.observacao}
+                                onChange={(e) =>
+                                  updateObservacao(customer.id, product.id, e.target.value)
+                                }
+                                onBlur={() => commitTroca(customer.id, product.id)}
+                                className="w-28 rounded-md border border-brand-tanLight px-1.5 py-1 text-xs focus:border-brand-brown focus:outline-none"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className="px-2 py-2 text-center align-top font-medium text-brand-brown">
+                    {formatBRL(rowTotal(customer.id))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-brand-cream font-semibold text-brand-brown">
+                <td
+                  className="sticky left-0 z-10 bg-brand-cream px-3 py-2"
+                  colSpan={products.length + 1}
+                >
+                  Total do dia
+                </td>
+                <td className="px-2 py-2 text-center">
+                  {formatBRL(visibleCustomers.reduce((sum, c) => sum + rowTotal(c.id), 0))}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
     </div>
   );

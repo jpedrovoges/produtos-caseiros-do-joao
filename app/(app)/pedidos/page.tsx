@@ -35,11 +35,14 @@ export default async function PedidosPage({
   for (const order of orders || []) {
     const entry: Record<string, CellState> = {};
     for (const item of (order as any).order_items || []) {
-      entry[item.product_id] = {
-        quantity: Number(item.quantity),
-        type: item.type,
-        observacao: item.observacao || "",
-      };
+      const cell = entry[item.product_id] || { quantity: 0, trocaQuantity: 0, observacao: "" };
+      if (item.type === "troca") {
+        cell.trocaQuantity = Number(item.quantity);
+        if (item.observacao) cell.observacao = item.observacao;
+      } else {
+        cell.quantity = Number(item.quantity);
+      }
+      entry[item.product_id] = cell;
     }
     initialData[(order as any).customer_id] = entry;
   }
