@@ -46,7 +46,6 @@ export default function PedidosDiaGrid({
     return customers.filter((c) => ids.includes(c.id)).map((c) => c.id);
   });
   const [addingId, setAddingId] = useState("");
-  const [sentRows, setSentRows] = useState<Record<string, boolean>>({});
 
   const visibleCustomers = customers.filter((c) => visibleIds.includes(c.id));
   const hiddenCustomers = customers.filter((c) => !visibleIds.includes(c.id));
@@ -57,13 +56,6 @@ export default function PedidosDiaGrid({
       const value = cell.quantity * product.price;
       return sum + (cell.type === "troca" ? -value : value);
     }, 0);
-  }
-
-  async function sendRow(customerId: string) {
-    setSentRows((prev) => ({ ...prev, [customerId]: true }));
-    await Promise.all(
-      products.map((product) => save(customerId, product.id, getCell(customerId, product.id)))
-    );
   }
 
   function addCustomer() {
@@ -174,7 +166,6 @@ export default function PedidosDiaGrid({
               </th>
             ))}
             <th className="min-w-[100px] px-2 py-2 text-center font-medium text-brand-brown">Valor</th>
-            <th className="min-w-[90px] px-2 py-2 text-center font-medium text-brand-brown">Enviar</th>
           </tr>
         </thead>
         <tbody>
@@ -243,15 +234,6 @@ export default function PedidosDiaGrid({
               <td className="px-2 py-2 text-center align-top font-medium text-brand-brown">
                 {formatBRL(rowTotal(customer.id))}
               </td>
-              <td className="px-2 py-2 text-center align-top">
-                <input
-                  type="checkbox"
-                  className="chk"
-                  checked={!!sentRows[customer.id]}
-                  onChange={() => sendRow(customer.id)}
-                  title="Enviar pedido para o banco"
-                />
-              </td>
             </tr>
           ))}
         </tbody>
@@ -263,7 +245,6 @@ export default function PedidosDiaGrid({
             <td className="px-2 py-2 text-center">
               {formatBRL(visibleCustomers.reduce((sum, c) => sum + rowTotal(c.id), 0))}
             </td>
-            <td></td>
           </tr>
         </tfoot>
       </table>
