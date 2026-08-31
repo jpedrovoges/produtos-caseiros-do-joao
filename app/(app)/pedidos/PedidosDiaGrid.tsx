@@ -59,14 +59,13 @@ export default function PedidosDiaGrid({
     return customers.filter((c) => ids.includes(c.id)).map((c) => c.id);
   });
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const visibleCustomers = customers.filter((c) => visibleIds.includes(c.id));
   const hiddenCustomers = customers.filter((c) => !visibleIds.includes(c.id));
   const searchResults = search.trim()
-    ? hiddenCustomers
-        .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
-        .slice(0, 8)
-    : [];
+    ? hiddenCustomers.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : hiddenCustomers;
 
   function rowTotal(customerId: string) {
     return products.reduce((sum, product) => {
@@ -78,6 +77,25 @@ export default function PedidosDiaGrid({
   function addCustomer(id: string) {
     setVisibleIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setSearch("");
+    setSearchOpen(false);
+  }
+
+  function rowStatus(customerId: string): Status {
+    let saving = false;
+    let erro = false;
+    let saved = false;
+    for (const product of products) {
+      const key = cellKey(customerId, product.id);
+      for (const s of [status[key + ":venda"], status[key + ":troca"]]) {
+        if (s === "saving") saving = true;
+        else if (s === "erro") erro = true;
+        else if (s === "saved") saved = true;
+      }
+    }
+    if (saving) return "saving";
+    if (erro) return "erro";
+    if (saved) return "saved";
+    return "idle";
   }
 
   function getCell(customerId: string, productId: string): CellState {
@@ -174,11 +192,13 @@ export default function PedidosDiaGrid({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setSearchOpen(true)}
+              onBlur={() => setSearchOpen(false)}
               placeholder="Buscar cliente para adicionar nesse dia..."
               className="w-full rounded-lg border border-brand-tanLight px-3 py-1.5 text-sm focus:border-brand-brown focus:outline-none"
             />
-            {searchResults.length > 0 && (
-              <ul className="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-brand-tanLight bg-white shadow-lg">
+            {searchOpen && searchResults.length > 0 && (
+              <ul className="absolute left-0 right-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-brand-tanLight bg-white shadow-lg">
                 {searchResults.map((c) => (
                   <li key={c.id}>
                     <button
@@ -229,7 +249,23 @@ export default function PedidosDiaGrid({
               {visibleCustomers.map((customer) => (
                 <tr key={customer.id} className="border-b border-brand-tanLight/60 last:border-0">
                   <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium text-brand-brown">
-                    {customer.name}
+                    <span className="inline-flex items-center gap-1.5">
+                      {customer.name}
+                      {rowStatus(customer.id) === "saved" && (
+                        <span title="Salvo no banco de dados">✔️</span>
+                      )}
+                      {rowStatus(customer.id) === "saving" && (
+                        <span
+                          title="Salvando..."
+                          className="h-2 w-2 animate-pulse rounded-full bg-brand-tan"
+                        />
+                      )}
+                      {rowStatus(customer.id) === "erro" && (
+                        <span title="Erro ao salvar" className="text-red-500">
+                          ⚠️
+                        </span>
+                      )}
+                    </span>
                   </td>
                   {products.map((product) => {
                     const cell = getCell(customer.id, product.id);
