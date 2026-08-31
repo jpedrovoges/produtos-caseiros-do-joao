@@ -24,7 +24,7 @@ export default async function PedidosPage({
 
   const [{ data: products }, { data: customers }, { data: orders }] = await Promise.all([
     supabase.from("products").select("*").eq("active", true).order("sort_order"),
-    supabase.from("customers").select("*").eq("active", true).order("sort_order"),
+    supabase.from("customers").select("*").eq("active", true).order("name"),
     supabase
       .from("orders")
       .select("id, customer_id, order_items(id, product_id, quantity, type, observacao)")

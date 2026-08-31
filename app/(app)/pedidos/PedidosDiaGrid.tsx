@@ -40,6 +40,20 @@ export default function PedidosDiaGrid({
   });
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [openNote, setOpenNote] = useState<string | null>(null);
+  const [visibleIds, setVisibleIds] = useState<string[]>(() => {
+    const ids = Object.keys(initialData);
+    return customers.filter((c) => ids.includes(c.id)).map((c) => c.id);
+  });
+  const [addingId, setAddingId] = useState("");
+
+  const visibleCustomers = customers.filter((c) => visibleIds.includes(c.id));
+  const hiddenCustomers = customers.filter((c) => !visibleIds.includes(c.id));
+
+  function addCustomer() {
+    if (!addingId) return;
+    setVisibleIds((prev) => (prev.includes(addingId) ? prev : [...prev, addingId]));
+    setAddingId("");
+  }
 
   function getCell(customerId: string, productId: string): CellState {
     return cells[cellKey(customerId, productId)] || EMPTY_CELL;
@@ -94,7 +108,42 @@ export default function PedidosDiaGrid({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-brand-tanLight bg-white">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-tanLight bg-white p-3">
+        <span className="text-sm text-brand-brown/70">
+          Mostrando {visibleCustomers.length} cliente(s) com pedido nesse dia.
+        </span>
+        {hiddenCustomers.length > 0 && (
+          <div className="flex flex-1 items-center justify-end gap-2">
+            <select
+              value={addingId}
+              onChange={(e) => setAddingId(e.target.value)}
+              className="rounded-lg border border-brand-tanLight px-2 py-1.5 text-sm focus:border-brand-brown focus:outline-none"
+            >
+              <option value="">+ adicionar cliente nesse dia...</option>
+              {hiddenCustomers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={addCustomer}
+              disabled={!addingId}
+              className="rounded-lg bg-brand-brown px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+            >
+              Adicionar
+            </button>
+          </div>
+        )}
+      </div>
+
+      {visibleCustomers.length === 0 ? (
+        <p className="rounded-xl border border-brand-tanLight bg-white p-4 text-sm text-brand-brown/70">
+          Nenhum pedido lançado ainda nesse dia. Use o campo acima para adicionar um cliente.
+        </p>
+      ) : (
+      <div className="overflow-x-auto rounded-xl border border-brand-tanLight bg-white">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-brand-tanLight bg-brand-cream">
@@ -110,7 +159,7 @@ export default function PedidosDiaGrid({
           </tr>
         </thead>
         <tbody>
-          {customers.map((customer) => (
+          {visibleCustomers.map((customer) => (
             <tr key={customer.id} className="border-b border-brand-tanLight/60 last:border-0">
               <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium text-brand-brown">
                 {customer.name}
@@ -147,9 +196,10 @@ export default function PedidosDiaGrid({
                           <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
                         )}
                       </div>
-                      <label className="flex items-center gap-1 text-xs text-brand-brown/70">
+                      <label className="flex items-center gap-1.5 text-xs text-brand-brown/70">
                         <input
                           type="checkbox"
+                          className="chk"
                           checked={isTroca}
                           onChange={() => toggleTroca(customer.id, product.id)}
                         />
@@ -175,6 +225,8 @@ export default function PedidosDiaGrid({
           ))}
         </tbody>
       </table>
+      </div>
+      )}
     </div>
   );
 }

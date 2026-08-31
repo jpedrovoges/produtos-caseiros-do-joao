@@ -72,7 +72,7 @@ function Row({ product }: { product: Product }) {
         />
       </td>
       <td className="px-3 py-2">
-        <input type="checkbox" checked={active} onChange={toggleActive} />
+        <input type="checkbox" className="chk" checked={active} onChange={toggleActive} />
       </td>
     </tr>
   );

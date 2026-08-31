@@ -11,17 +11,7 @@ export async function createCustomer(formData: FormData) {
   const neighborhood = String(formData.get("neighborhood") || "").trim() || null;
   if (!name) return;
 
-  const { data: maxRow } = await supabase
-    .from("customers")
-    .select("sort_order")
-    .order("sort_order", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const nextOrder = (maxRow?.sort_order ?? 0) + 1;
-
-  await supabase
-    .from("customers")
-    .insert({ name, phone, address, neighborhood, sort_order: nextOrder });
+  await supabase.from("customers").insert({ name, phone, address, neighborhood });
   revalidatePath("/clientes");
   revalidatePath("/pedidos");
 }
@@ -33,7 +23,6 @@ export async function updateCustomer(
     phone?: string | null;
     address?: string | null;
     neighborhood?: string | null;
-    sort_order?: number;
   }
 ) {
   const supabase = await createClient();
