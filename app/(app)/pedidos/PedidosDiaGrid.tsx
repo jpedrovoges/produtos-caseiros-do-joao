@@ -58,10 +58,15 @@ export default function PedidosDiaGrid({
     const ids = Object.keys(initialData);
     return customers.filter((c) => ids.includes(c.id)).map((c) => c.id);
   });
-  const [addingId, setAddingId] = useState("");
+  const [search, setSearch] = useState("");
 
   const visibleCustomers = customers.filter((c) => visibleIds.includes(c.id));
   const hiddenCustomers = customers.filter((c) => !visibleIds.includes(c.id));
+  const searchResults = search.trim()
+    ? hiddenCustomers
+        .filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase()))
+        .slice(0, 8)
+    : [];
 
   function rowTotal(customerId: string) {
     return products.reduce((sum, product) => {
@@ -70,10 +75,9 @@ export default function PedidosDiaGrid({
     }, 0);
   }
 
-  function addCustomer() {
-    if (!addingId) return;
-    setVisibleIds((prev) => (prev.includes(addingId) ? prev : [...prev, addingId]));
-    setAddingId("");
+  function addCustomer(id: string) {
+    setVisibleIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setSearch("");
   }
 
   function getCell(customerId: string, productId: string): CellState {
@@ -165,26 +169,32 @@ export default function PedidosDiaGrid({
           Mostrando {visibleCustomers.length} cliente(s) com pedido nesse dia.
         </span>
         {hiddenCustomers.length > 0 && (
-          <div className="flex flex-1 items-center justify-end gap-2">
-            <select
-              value={addingId}
-              onChange={(e) => setAddingId(e.target.value)}
-              className="rounded-lg border border-brand-tanLight px-2 py-1.5 text-sm focus:border-brand-brown focus:outline-none"
-            >
-              <option value="">+ adicionar cliente nesse dia...</option>
-              {hiddenCustomers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={addCustomer}
-              disabled={!addingId}
-              className="rounded-lg bg-brand-brown px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
-            >
-              Adicionar
-            </button>
+          <div className="relative flex-1 sm:max-w-xs">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar cliente para adicionar nesse dia..."
+              className="w-full rounded-lg border border-brand-tanLight px-3 py-1.5 text-sm focus:border-brand-brown focus:outline-none"
+            />
+            {searchResults.length > 0 && (
+              <ul className="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-brand-tanLight bg-white shadow-lg">
+                {searchResults.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        addCustomer(c.id);
+                      }}
+                      className="block w-full px-3 py-1.5 text-left text-sm text-brand-brown hover:bg-brand-cream"
+                    >
+                      {c.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>
