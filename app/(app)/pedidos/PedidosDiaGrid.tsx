@@ -59,6 +59,7 @@ export default function PedidosDiaGrid({
   });
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
 
   const visibleCustomers = customers.filter((c) => visibleIds.includes(c.id));
   const hiddenCustomers = customers.filter((c) => !visibleIds.includes(c.id));
@@ -150,6 +151,22 @@ export default function PedidosDiaGrid({
     saveTroca(customerId, productId, cell.trocaQuantity);
   }
 
+  async function saveAll() {
+    setSavingAll(true);
+    const tasks: Promise<void>[] = [];
+    for (const customer of visibleCustomers) {
+      for (const product of products) {
+        const cell = getCell(customer.id, product.id);
+        tasks.push(saveVenda(customer.id, product.id, cell.quantity));
+        if (showTroca[cellKey(customer.id, product.id)]) {
+          tasks.push(saveTroca(customer.id, product.id, cell.trocaQuantity));
+        }
+      }
+    }
+    await Promise.all(tasks);
+    setSavingAll(false);
+  }
+
   function toggleTroca(customerId: string, productId: string) {
     const key = cellKey(customerId, productId);
     const willShow = !showTroca[key];
@@ -205,6 +222,15 @@ export default function PedidosDiaGrid({
               </ul>
             )}
           </div>
+        )}
+        {visibleCustomers.length > 0 && (
+          <button
+            onClick={saveAll}
+            disabled={savingAll}
+            className="ml-auto rounded-full bg-emerald-700 px-6 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-800 disabled:opacity-50"
+          >
+            {savingAll ? "Salvando..." : "Salvar"}
+          </button>
         )}
       </div>
 
