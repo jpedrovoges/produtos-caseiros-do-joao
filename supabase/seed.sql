@@ -1,0 +1,63 @@
+-- Dados reais extraídos da planilha "Pedidos Produtos Caseiros do João.xlsx"
+-- Rode isso uma vez, depois da migration, para não ter que redigitar clientes e produtos.
+-- Ajuste os preços dos produtos depois pela tela /produtos (na planilha não havia preço).
+
+insert into products (name, unit, price, sort_order) values
+  ('Milho', 'unidade', 0, 1),
+  ('Cará', 'unidade', 0, 2),
+  ('Orelha', 'unidade', 0, 3)
+on conflict do nothing;
+
+insert into customers (name, sort_order) values
+  ('Damásio', 1),
+  ('Junior', 2),
+  ('Rafa (Bolacha)', 3),
+  ('Jonas', 4),
+  ('Rafael (bolo)', 5),
+  ('Demétrio', 6),
+  ('Leandro', 7),
+  ('Felipe', 8),
+  ('Fernando', 9),
+  ('Adenisio', 10),
+  ('Trintão', 11),
+  ('Elisa', 12),
+  ('Dida', 13),
+  ('Josiane', 14),
+  ('Josimar', 15),
+  ('Bruna', 16),
+  ('Continente', 17),
+  ('Fabrícia', 18),
+  ('Mil Mar', 19),
+  ('Coloninha', 20),
+  ('Aleixo', 21),
+  ('Campinas', 22),
+  ('Bela Vista', 23),
+  ('Mercado Pastel', 24),
+  ('Amigos 2', 25),
+  ('Amigos 1', 26),
+  ('Verdureira Bom Viver', 27),
+  ('Mercado Isa', 28),
+  ('Mercado Isa 2', 29),
+  ('Verdureira Jovem', 30),
+  ('Padaria Petri', 31),
+  ('Mercado Schmitz (Mel)', 32),
+  ('Verdureira Klein', 33),
+  ('Mercado Posto', 34),
+  ('Demetrio Galinha', 35),
+  ('Sacolão Barreiros', 36),
+  ('Mercado Schmitz', 37),
+  ('Verdureira Amelco', 38),
+  ('Mercado Mais Saúde', 39),
+  ('Viúva Regional', 40),
+  ('Jackson (Juquiara)', 41),
+  ('Beto', 42),
+  ('Ismaela', 43),
+  ('Viviane', 44),
+  ('Valdete', 45),
+  ('Mercatriz', 46),
+  ('Alvonir', 47),
+  ('Valdirene', 48),
+  ('Molho', 49),
+  ('Dalvino', 50),
+  ('Rachadel', 51)
+on conflict do nothing;
