@@ -8,12 +8,11 @@ import type { Product, Customer } from "@/types/database";
 export interface CellState {
   quantity: number;
   trocaQuantity: number;
-  observacao: string;
 }
 
 type Status = "idle" | "saving" | "saved" | "erro";
 
-const EMPTY_CELL: CellState = { quantity: 0, trocaQuantity: 0, observacao: "" };
+const EMPTY_CELL: CellState = { quantity: 0, trocaQuantity: 0 };
 
 function cellKey(customerId: string, productId: string) {
   return `${customerId}:${productId}`;
@@ -113,12 +112,7 @@ export default function PedidosDiaGrid({
     }
   }
 
-  async function saveTroca(
-    customerId: string,
-    productId: string,
-    trocaQuantity: number,
-    observacao: string
-  ) {
+  async function saveTroca(customerId: string, productId: string, trocaQuantity: number) {
     const key = cellKey(customerId, productId) + ":troca";
     setStatus((prev) => ({ ...prev, [key]: "saving" }));
     try {
@@ -128,7 +122,7 @@ export default function PedidosDiaGrid({
         productId,
         type: "troca",
         quantity: trocaQuantity,
-        observacao,
+        observacao: "",
       });
       setStatus((prev) => ({ ...prev, [key]: "saved" }));
     } catch {
@@ -146,11 +140,6 @@ export default function PedidosDiaGrid({
     setCells((prev) => ({ ...prev, [key]: { ...(prev[key] || EMPTY_CELL), trocaQuantity } }));
   }
 
-  function updateObservacao(customerId: string, productId: string, observacao: string) {
-    const key = cellKey(customerId, productId);
-    setCells((prev) => ({ ...prev, [key]: { ...(prev[key] || EMPTY_CELL), observacao } }));
-  }
-
   function commitVenda(customerId: string, productId: string) {
     const cell = cells[cellKey(customerId, productId)] || EMPTY_CELL;
     saveVenda(customerId, productId, cell.quantity);
@@ -158,7 +147,7 @@ export default function PedidosDiaGrid({
 
   function commitTroca(customerId: string, productId: string) {
     const cell = cells[cellKey(customerId, productId)] || EMPTY_CELL;
-    saveTroca(customerId, productId, cell.trocaQuantity, cell.observacao);
+    saveTroca(customerId, productId, cell.trocaQuantity);
   }
 
   function toggleTroca(customerId: string, productId: string) {
@@ -168,9 +157,9 @@ export default function PedidosDiaGrid({
     if (!willShow) {
       setCells((prev) => ({
         ...prev,
-        [key]: { ...(prev[key] || EMPTY_CELL), trocaQuantity: 0, observacao: "" },
+        [key]: { ...(prev[key] || EMPTY_CELL), trocaQuantity: 0 },
       }));
-      saveTroca(customerId, productId, 0, "");
+      saveTroca(customerId, productId, 0);
     }
   }
 
@@ -305,39 +294,27 @@ export default function PedidosDiaGrid({
                           </label>
 
                           {trocaOpen && (
-                            <div className="flex flex-col items-center gap-1">
-                              <div className="relative">
-                                <input
-                                  {...numericInputProps}
-                                  placeholder="qtd. troca"
-                                  value={cell.trocaQuantity || ""}
-                                  onChange={(e) =>
-                                    updateTrocaQuantity(
-                                      customer.id,
-                                      product.id,
-                                      digitsOnly(e.target.value)
-                                    )
-                                  }
-                                  onBlur={() => commitTroca(customer.id, product.id)}
-                                  className="w-16 rounded-md border border-amber-400 bg-amber-50 px-2 py-1 text-center focus:outline-none"
-                                />
-                                {trocaStatus === "saving" && (
-                                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand-tan" />
-                                )}
-                                {trocaStatus === "erro" && (
-                                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
-                                )}
-                              </div>
+                            <div className="relative">
                               <input
-                                type="text"
-                                placeholder="obs. da troca"
-                                value={cell.observacao}
+                                {...numericInputProps}
+                                placeholder="qtd. troca"
+                                value={cell.trocaQuantity || ""}
                                 onChange={(e) =>
-                                  updateObservacao(customer.id, product.id, e.target.value)
+                                  updateTrocaQuantity(
+                                    customer.id,
+                                    product.id,
+                                    digitsOnly(e.target.value)
+                                  )
                                 }
                                 onBlur={() => commitTroca(customer.id, product.id)}
-                                className="w-28 rounded-md border border-brand-tanLight px-1.5 py-1 text-xs focus:border-brand-brown focus:outline-none"
+                                className="w-16 rounded-md border border-amber-400 bg-amber-50 px-2 py-1 text-center focus:outline-none"
                               />
+                              {trocaStatus === "saving" && (
+                                <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-brand-tan" />
+                              )}
+                              {trocaStatus === "erro" && (
+                                <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500" />
+                              )}
                             </div>
                           )}
                         </div>

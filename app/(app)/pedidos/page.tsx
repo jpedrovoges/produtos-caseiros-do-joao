@@ -27,7 +27,7 @@ export default async function PedidosPage({
     supabase.from("customers").select("*").eq("active", true).order("name"),
     supabase
       .from("orders")
-      .select("id, customer_id, order_items(id, product_id, quantity, type, observacao)")
+      .select("id, customer_id, order_items(id, product_id, quantity, type)")
       .eq("order_date", dia),
   ]);
 
@@ -35,10 +35,9 @@ export default async function PedidosPage({
   for (const order of orders || []) {
     const entry: Record<string, CellState> = {};
     for (const item of (order as any).order_items || []) {
-      const cell = entry[item.product_id] || { quantity: 0, trocaQuantity: 0, observacao: "" };
+      const cell = entry[item.product_id] || { quantity: 0, trocaQuantity: 0 };
       if (item.type === "troca") {
         cell.trocaQuantity = Number(item.quantity);
-        if (item.observacao) cell.observacao = item.observacao;
       } else {
         cell.quantity = Number(item.quantity);
       }
