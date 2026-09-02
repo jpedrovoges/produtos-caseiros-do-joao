@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { upsertItem } from "./actions";
-import { formatBRL } from "@/lib/utils";
+import { upsertItem, copyDayToNextWeek } from "./actions";
+import { formatBRL, formatDatePtBR, parseISODate } from "@/lib/utils";
 import type { Product, Customer } from "@/types/database";
 
 export interface CellState {
@@ -60,6 +60,8 @@ export default function PedidosDiaGrid({
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [savingAll, setSavingAll] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [copyMessage, setCopyMessage] = useState("");
 
   const visibleCustomers = customers.filter((c) => visibleIds.includes(c.id));
   const hiddenCustomers = customers.filter((c) => !visibleIds.includes(c.id));
@@ -72,6 +74,26 @@ export default function PedidosDiaGrid({
       const cell = getCell(customerId, product.id);
       return sum + (cell.quantity - cell.trocaQuantity) * product.price;
     }, 0);
+  }
+
+  function productQtyTotal(productId: string) {
+    return visibleCustomers.reduce((sum, customer) => {
+      const cell = getCell(customer.id, productId);
+      return sum + (cell.quantity - cell.trocaQuantity);
+    }, 0);
+  }
+
+  async function handleCopyToNextWeek() {
+    setCopying(true);
+    setCopyMessage("");
+    try {
+      const { copied, nextDate } = await copyDayToNextWeek(date);
+      setCopyMessage(`Copiado para ${formatDatePtBR(parseISODate(nextDate))}: ${copied} item(ns).`);
+    } catch {
+      setCopyMessage("Erro ao copiar para a próxima semana.");
+    } finally {
+      setCopying(false);
+    }
   }
 
   function addCustomer(id: string) {
@@ -228,13 +250,24 @@ export default function PedidosDiaGrid({
           </div>
         )}
         {visibleCustomers.length > 0 && (
-          <button
-            onClick={saveAll}
-            disabled={savingAll}
-            className="ml-auto rounded-full bg-emerald-700 px-6 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-800 disabled:opacity-50"
-          >
-            {savingAll ? "Salvando..." : "Salvar"}
-          </button>
+          <div className="ml-auto flex items-center gap-2">
+            {copyMessage && <span className="text-xs text-brand-brown/70">{copyMessage}</span>}
+            <button
+              onClick={handleCopyToNextWeek}
+              disabled={copying}
+              title="Copia os clientes e quantidades de hoje (sem trocas) para o mesmo dia da semana que vem"
+              className="rounded-full border border-brand-tanLight bg-white px-4 py-2 text-sm font-medium text-brand-brown hover:bg-brand-cream disabled:opacity-50"
+            >
+              {copying ? "Copiando..." : "Copiar p/ próxima semana"}
+            </button>
+            <button
+              onClick={saveAll}
+              disabled={savingAll}
+              className="rounded-full bg-emerald-700 px-6 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {savingAll ? "Salvando..." : "Salvar"}
+            </button>
+          </div>
         )}
       </div>
 
@@ -369,12 +402,14 @@ export default function PedidosDiaGrid({
             </tbody>
             <tfoot>
               <tr className="bg-brand-cream font-semibold text-brand-brown">
-                <td
-                  className="sticky left-0 z-10 bg-brand-cream px-3 py-2"
-                  colSpan={products.length + 1}
-                >
+                <td className="sticky left-0 z-10 max-w-[100px] bg-brand-cream px-2 py-2">
                   Total do dia
                 </td>
+                {products.map((product) => (
+                  <td key={product.id} className="px-2 py-2 text-center">
+                    {productQtyTotal(product.id)}
+                  </td>
+                ))}
                 <td className="px-2 py-2 text-center">
                   {formatBRL(visibleCustomers.reduce((sum, c) => sum + rowTotal(c.id), 0))}
                 </td>

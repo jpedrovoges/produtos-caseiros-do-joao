@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { addDays } from "@/lib/utils";
 import type { OrderItemType } from "@/types/database";
 
 async function getOrCreateOrder(customerId: string, date: string): Promise<string> {
@@ -94,4 +95,44 @@ export async function upsertItem(params: {
   revalidatePath("/pedidos");
   revalidatePath("/relatorios");
   return { ok: true };
+}
+
+export async function copyDayToNextWeek(date: string) {
+  const supabase = await createClient();
+  const nextDate = addDays(date, 7);
+
+  const { data: orders } = await supabase
+    .from("orders")
+    .select("customer_id, order_items(product_id, quantity, type)")
+    .eq("order_date", date);
+
+  let copied = 0;
+  for (const order of orders || []) {
+    for (const item of (order as any).order_items || []) {
+      if (item.type !== "venda" || Number(item.quantity) <= 0) continue;
+
+      const orderId = await getOrCreateOrder(order.customer_id, nextDate);
+      const { data: product } = await supabase
+        .from("products")
+        .select("price")
+        .eq("id", item.product_id)
+        .single();
+
+      const { error } = await supabase.from("order_items").upsert(
+        {
+          order_id: orderId,
+          product_id: item.product_id,
+          quantity: item.quantity,
+          unit_price: product?.price ?? 0,
+          type: "venda",
+        },
+        { onConflict: "order_id,product_id,type" }
+      );
+      if (!error) copied++;
+    }
+  }
+
+  revalidatePath("/pedidos");
+  revalidatePath("/relatorios");
+  return { copied, nextDate };
 }
