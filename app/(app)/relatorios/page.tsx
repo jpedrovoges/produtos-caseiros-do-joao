@@ -24,29 +24,38 @@ export default async function RelatoriosPage({
       .lte("orders.order_date", weekEndISO),
   ]);
 
-  const byProduct: Record<string, { qtdVendida: number; receita: number; qtdTroca: number }> = {};
+  const byProduct: Record<
+    string,
+    { qtdVendida: number; receitaBruta: number; qtdTroca: number; valorTroca: number }
+  > = {};
   for (const p of products || []) {
-    byProduct[p.id] = { qtdVendida: 0, receita: 0, qtdTroca: 0 };
+    byProduct[p.id] = { qtdVendida: 0, receitaBruta: 0, qtdTroca: 0, valorTroca: 0 };
   }
   for (const item of items || []) {
     const bucket = byProduct[item.product_id];
     if (!bucket) continue;
+    const valor = Number(item.quantity) * Number(item.unit_price);
     if (item.type === "troca") {
       bucket.qtdTroca += Number(item.quantity);
+      bucket.valorTroca += valor;
     } else {
       bucket.qtdVendida += Number(item.quantity);
-      bucket.receita += Number(item.quantity) * Number(item.unit_price);
+      bucket.receitaBruta += valor;
     }
   }
 
-  const rows: ReportRow[] = (products || []).map((p) => ({
-    productId: p.id,
-    name: p.name,
-    unit: p.unit,
-    qtdVendida: byProduct[p.id]?.qtdVendida ?? 0,
-    receita: byProduct[p.id]?.receita ?? 0,
-    qtdTroca: byProduct[p.id]?.qtdTroca ?? 0,
-  }));
+  const rows: ReportRow[] = (products || []).map((p) => {
+    const bucket = byProduct[p.id];
+    return {
+      productId: p.id,
+      name: p.name,
+      unit: p.unit,
+      qtdVendida: bucket?.qtdVendida ?? 0,
+      // Receita já descontada do valor das trocas (troca é valor que não é recebido).
+      receita: (bucket?.receitaBruta ?? 0) - (bucket?.valorTroca ?? 0),
+      qtdTroca: bucket?.qtdTroca ?? 0,
+    };
+  });
 
   return (
     <div className="flex flex-col gap-4">
