@@ -247,7 +247,7 @@ export default function PedidosDiaGrid({
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-brand-tanLight bg-brand-cream">
-                <th className="sticky left-0 z-10 bg-brand-cream px-3 py-2 text-left font-medium text-brand-brown">
+                <th className="sticky left-0 z-10 max-w-[100px] bg-brand-cream px-2 py-2 text-left font-medium text-brand-brown">
                   Cliente
                 </th>
                 {products.map((p) => (
@@ -259,7 +259,7 @@ export default function PedidosDiaGrid({
                     <div className="text-xs font-normal text-brand-brown/50">{p.unit}</div>
                   </th>
                 ))}
-                <th className="sticky right-0 z-10 min-w-[100px] bg-brand-cream px-2 py-2 text-center font-medium text-brand-brown shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
+                <th className="min-w-[100px] px-2 py-2 text-center font-medium text-brand-brown">
                   Valor
                 </th>
               </tr>
@@ -267,8 +267,8 @@ export default function PedidosDiaGrid({
             <tbody>
               {visibleCustomers.map((customer) => (
                 <tr key={customer.id} className="border-b border-brand-tanLight/60 last:border-0">
-                  <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-2 font-medium text-brand-brown">
-                    <span className="inline-flex items-center gap-1.5">
+                  <td className="sticky left-0 z-10 max-w-[100px] bg-white px-2 py-2 font-medium text-brand-brown">
+                    <span className="inline-flex w-full items-center gap-1">
                       <button
                         type="button"
                         onClick={() => removeCustomer(customer.id)}
@@ -277,7 +277,9 @@ export default function PedidosDiaGrid({
                       >
                         ✕
                       </button>
-                      {customer.name}
+                      <span className="truncate" title={customer.name}>
+                        {customer.name}
+                      </span>
                       {rowStatus(customer.id) === "saved" && (
                         <span title="Salvo no banco de dados">✔️</span>
                       )}
@@ -359,7 +361,7 @@ export default function PedidosDiaGrid({
                       </td>
                     );
                   })}
-                  <td className="sticky right-0 z-10 bg-white px-2 py-2 text-center align-top font-medium text-brand-brown shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
+                  <td className="px-2 py-2 text-center align-top font-medium text-brand-brown">
                     {formatBRL(rowTotal(customer.id))}
                   </td>
                 </tr>
@@ -373,7 +375,7 @@ export default function PedidosDiaGrid({
                 >
                   Total do dia
                 </td>
-                <td className="sticky right-0 z-10 bg-brand-cream px-2 py-2 text-center shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
+                <td className="px-2 py-2 text-center">
                   {formatBRL(visibleCustomers.reduce((sum, c) => sum + rowTotal(c.id), 0))}
                 </td>
               </tr>
