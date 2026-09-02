@@ -217,7 +217,7 @@ export default function PedidosDiaGrid({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-tanLight bg-white p-3">
+      <div className="flex flex-col gap-2 rounded-xl border border-brand-tanLight bg-white p-3 sm:flex-row sm:flex-wrap sm:items-center">
         {hiddenCustomers.length > 0 && (
           <div className="relative flex-1 sm:max-w-xs">
             <input
@@ -250,7 +250,7 @@ export default function PedidosDiaGrid({
           </div>
         )}
         {visibleCustomers.length > 0 && (
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             {copyMessage && <span className="text-xs text-brand-brown/70">{copyMessage}</span>}
             <button
               onClick={handleCopyToNextWeek}
