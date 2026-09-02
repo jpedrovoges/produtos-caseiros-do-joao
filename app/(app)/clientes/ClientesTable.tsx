@@ -11,7 +11,6 @@ export default function ClientesTable({ customers }: { customers: Customer[] }) 
         <thead>
           <tr className="border-b border-brand-tanLight bg-brand-cream text-left text-brand-brown">
             <th className="px-3 py-2 font-medium">Nome</th>
-            <th className="px-3 py-2 font-medium">Telefone</th>
             <th className="px-3 py-2 font-medium">Endereço</th>
             <th className="px-3 py-2 font-medium">Ativo</th>
           </tr>
@@ -28,14 +27,12 @@ export default function ClientesTable({ customers }: { customers: Customer[] }) 
 
 function Row({ customer }: { customer: Customer }) {
   const [name, setName] = useState(customer.name);
-  const [phone, setPhone] = useState(customer.phone || "");
   const [address, setAddress] = useState(customer.address || "");
   const [active, setActive] = useState(customer.active);
 
   function commit() {
     updateCustomer(customer.id, {
       name,
-      phone: phone || null,
       address: address || null,
     });
   }
@@ -46,9 +43,6 @@ function Row({ customer }: { customer: Customer }) {
     await setCustomerActive(customer.id, next);
   }
 
-  const inputClass =
-    "w-full min-w-[90px] rounded-md border border-transparent px-2 py-1 hover:border-brand-tanLight focus:border-brand-brown focus:outline-none";
-
   const mapsUrl = address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
     : null;
@@ -56,10 +50,12 @@ function Row({ customer }: { customer: Customer }) {
   return (
     <tr className="border-b border-brand-tanLight/60 last:border-0">
       <td className="px-3 py-2">
-        <input value={name} onChange={(e) => setName(e.target.value)} onBlur={commit} className={inputClass} />
-      </td>
-      <td className="px-3 py-2">
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={commit} className={inputClass} />
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commit}
+          className="w-full min-w-[140px] rounded-md border border-transparent px-2 py-1 hover:border-brand-tanLight focus:border-brand-brown focus:outline-none"
+        />
       </td>
       <td className="px-3 py-2">
         <div className="flex items-center gap-1.5">
@@ -67,7 +63,7 @@ function Row({ customer }: { customer: Customer }) {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             onBlur={commit}
-            className={inputClass}
+            className="w-28 rounded-md border border-transparent px-2 py-1 hover:border-brand-tanLight focus:border-brand-brown focus:outline-none"
           />
           {mapsUrl && (
             <a

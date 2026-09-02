@@ -6,11 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 export async function createCustomer(formData: FormData) {
   const supabase = await createClient();
   const name = String(formData.get("name") || "").trim();
-  const phone = String(formData.get("phone") || "").trim() || null;
   const address = String(formData.get("address") || "").trim() || null;
   if (!name) return;
 
-  await supabase.from("customers").insert({ name, phone, address });
+  await supabase.from("customers").insert({ name, address });
   revalidatePath("/clientes");
   revalidatePath("/pedidos");
 }
@@ -19,7 +18,6 @@ export async function updateCustomer(
   id: string,
   fields: {
     name?: string;
-    phone?: string | null;
     address?: string | null;
   }
 ) {
