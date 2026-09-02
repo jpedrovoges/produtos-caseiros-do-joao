@@ -87,8 +87,11 @@ export default function PedidosDiaGrid({
     setCopying(true);
     setCopyMessage("");
     try {
+      await saveAll();
       const { copied, nextDate } = await copyDayToNextWeek(date);
-      setCopyMessage(`Copiado para ${formatDatePtBR(parseISODate(nextDate))}: ${copied} item(ns).`);
+      setCopyMessage(
+        `Copiado para ${formatDatePtBR(parseISODate(nextDate))}: ${copied} item(ns), sem trocas.`
+      );
     } catch {
       setCopyMessage("Erro ao copiar para a próxima semana.");
     } finally {
@@ -215,9 +218,6 @@ export default function PedidosDiaGrid({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-tanLight bg-white p-3">
-        <span className="text-sm text-brand-brown/70">
-          Mostrando {visibleCustomers.length} cliente(s) com pedido nesse dia.
-        </span>
         {hiddenCustomers.length > 0 && (
           <div className="relative flex-1 sm:max-w-xs">
             <input
@@ -256,9 +256,9 @@ export default function PedidosDiaGrid({
               onClick={handleCopyToNextWeek}
               disabled={copying}
               title="Copia os clientes e quantidades de hoje (sem trocas) para o mesmo dia da semana que vem"
-              className="rounded-full border border-brand-tanLight bg-white px-4 py-2 text-sm font-medium text-brand-brown hover:bg-brand-cream disabled:opacity-50"
+              className="rounded-full border border-brand-tanLight bg-white px-3 py-1 text-xs font-medium text-brand-brown hover:bg-brand-cream disabled:opacity-50"
             >
-              {copying ? "Copiando..." : "Copiar p/ próxima semana"}
+              {copying ? "Copiando..." : "Copiar p/ semana que vem"}
             </button>
             <button
               onClick={saveAll}
