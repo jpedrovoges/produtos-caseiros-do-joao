@@ -5,7 +5,13 @@ import AddClienteForm from "./AddClienteForm";
 
 export default async function ClientesPage() {
   const supabase = await createClient();
-  const { data: customers } = await supabase.from("customers").select("*").order("name");
+  const [{ data: customers }, { data: orderRows }] = await Promise.all([
+    supabase.from("customers").select("*").order("name"),
+    supabase.from("orders").select("customer_id"),
+  ]);
+  const usedCustomerIds = Array.from(
+    new Set((orderRows || []).map((o) => o.customer_id as string))
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -19,7 +25,7 @@ export default async function ClientesPage() {
 
       <AddClienteForm />
 
-      <ClientesTable customers={(customers as Customer[]) || []} />
+      <ClientesTable customers={(customers as Customer[]) || []} usedCustomerIds={usedCustomerIds} />
     </div>
   );
 }
