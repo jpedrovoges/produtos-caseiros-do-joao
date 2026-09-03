@@ -18,6 +18,7 @@ export interface Customer {
   lng: number | null;
   notes: string | null;
   active: boolean;
+  free: boolean;
   sort_order: number;
   created_at: string;
 }

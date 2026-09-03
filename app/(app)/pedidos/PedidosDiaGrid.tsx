@@ -70,6 +70,8 @@ export default function PedidosDiaGrid({
     : hiddenCustomers;
 
   function rowTotal(customerId: string) {
+    const customer = customers.find((c) => c.id === customerId);
+    if (customer?.free) return 0;
     return products.reduce((sum, product) => {
       const cell = getCell(customerId, product.id);
       return sum + (cell.quantity - cell.trocaQuantity) * product.price;
@@ -313,6 +315,14 @@ export default function PedidosDiaGrid({
                       <span className="truncate" title={customer.name}>
                         {customer.name}
                       </span>
+                      {customer.free && (
+                        <span
+                          title="Sem cobrança: conta na quantidade do dia, mas o valor fica zero e não entra no relatório semanal"
+                          className="shrink-0 rounded-full bg-brand-tanLight px-1.5 py-0.5 text-[10px] font-medium text-brand-brown/70"
+                        >
+                          sem cobrança
+                        </span>
+                      )}
                       {rowStatus(customer.id) === "saved" && (
                         <span title="Salvo no banco de dados">✔️</span>
                       )}

@@ -46,6 +46,12 @@ export default function AddClienteForm() {
           className="w-full rounded-lg border border-brand-tanLight px-3 py-2 text-sm focus:border-brand-brown focus:outline-none"
         />
       </div>
+      <div className="flex items-center gap-1.5 self-end pb-2">
+        <input id="free" name="free" type="checkbox" className="chk" />
+        <label htmlFor="free" className="text-xs font-medium text-brand-brown">
+          Sem cobrança (conta só na quantidade do dia)
+        </label>
+      </div>
       <div className="flex gap-2">
         <button
           type="submit"

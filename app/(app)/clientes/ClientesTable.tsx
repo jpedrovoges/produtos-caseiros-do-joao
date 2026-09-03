@@ -12,6 +12,7 @@ export default function ClientesTable({ customers }: { customers: Customer[] }) 
           <tr className="border-b border-brand-tanLight bg-brand-cream text-left text-brand-brown">
             <th className="px-3 py-2 font-medium">Nome</th>
             <th className="px-3 py-2 font-medium">Endereço</th>
+            <th className="px-3 py-2 font-medium">Sem cobrança</th>
             <th className="px-3 py-2 font-medium">Ativo</th>
           </tr>
         </thead>
@@ -29,6 +30,7 @@ function Row({ customer }: { customer: Customer }) {
   const [name, setName] = useState(customer.name);
   const [address, setAddress] = useState(customer.address || "");
   const [active, setActive] = useState(customer.active);
+  const [free, setFree] = useState(customer.free);
 
   function commit() {
     updateCustomer(customer.id, {
@@ -41,6 +43,12 @@ function Row({ customer }: { customer: Customer }) {
     const next = !active;
     setActive(next);
     await setCustomerActive(customer.id, next);
+  }
+
+  async function toggleFree() {
+    const next = !free;
+    setFree(next);
+    await updateCustomer(customer.id, { free: next });
   }
 
   const mapsUrl = address
@@ -77,6 +85,15 @@ function Row({ customer }: { customer: Customer }) {
             </a>
           )}
         </div>
+      </td>
+      <td className="px-3 py-2">
+        <input
+          type="checkbox"
+          className="chk"
+          checked={free}
+          onChange={toggleFree}
+          title="Aparece na quantidade total do dia, mas o valor fica sempre zero e não entra no relatório semanal"
+        />
       </td>
       <td className="px-3 py-2">
         <input type="checkbox" className="chk" checked={active} onChange={toggleActive} />
