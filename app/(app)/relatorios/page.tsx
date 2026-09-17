@@ -46,14 +46,22 @@ export default async function RelatoriosPage({
 
   const rows: ReportRow[] = (products || []).map((p) => {
     const bucket = byProduct[p.id];
+    const qtdVendida = bucket?.qtdVendida ?? 0;
+    const qtdTroca = bucket?.qtdTroca ?? 0;
+    const custoUnit = Number(p.cost) || 0;
+    const lucroUnit = Number(p.profit) || 0;
     return {
       productId: p.id,
       name: p.name,
       unit: p.unit,
-      qtdVendida: bucket?.qtdVendida ?? 0,
+      qtdVendida,
       // Receita já descontada do valor das trocas (troca é valor que não é recebido).
       receita: (bucket?.receitaBruta ?? 0) - (bucket?.valorTroca ?? 0),
-      qtdTroca: bucket?.qtdTroca ?? 0,
+      // A troca também foi produzida/comprada, então entra no custo a pagar.
+      custo: (qtdVendida + qtdTroca) * custoUnit,
+      // A troca não gera lucro e ainda consome o custo da unidade entregue.
+      lucro: qtdVendida * lucroUnit - qtdTroca * custoUnit,
+      qtdTroca,
     };
   });
 

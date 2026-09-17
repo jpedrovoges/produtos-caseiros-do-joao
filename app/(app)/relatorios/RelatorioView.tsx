@@ -8,6 +8,8 @@ export interface ReportRow {
   unit: string;
   qtdVendida: number;
   receita: number;
+  custo: number;
+  lucro: number;
   qtdTroca: number;
 }
 
@@ -19,19 +21,39 @@ export default function RelatorioView({
   weekLabel: string;
 }) {
   const totalReceita = rows.reduce((s, r) => s + r.receita, 0);
+  const totalCusto = rows.reduce((s, r) => s + r.custo, 0);
+  const totalLucro = rows.reduce((s, r) => s + r.lucro, 0);
   const totalQtd = rows.reduce((s, r) => s + r.qtdVendida, 0);
   const totalTroca = rows.reduce((s, r) => s + r.qtdTroca, 0);
 
   function exportCSV() {
-    const header = ["Produto", "Unidade", "Qtd. vendida", "Receita (R$)", "Qtd. trocas"];
+    const header = [
+      "Produto",
+      "Unidade",
+      "Qtd. vendida",
+      "Receita (R$)",
+      "A pagar (R$)",
+      "Lucro (R$)",
+      "Qtd. trocas",
+    ];
     const lines = rows.map((r) => [
       r.name,
       r.unit,
       r.qtdVendida.toString().replace(".", ","),
       r.receita.toFixed(2).replace(".", ","),
+      r.custo.toFixed(2).replace(".", ","),
+      r.lucro.toFixed(2).replace(".", ","),
       r.qtdTroca.toString().replace(".", ","),
     ]);
-    lines.push(["Total", "", totalQtd.toString(), totalReceita.toFixed(2).replace(".", ","), totalTroca.toString()]);
+    lines.push([
+      "Total",
+      "",
+      totalQtd.toString(),
+      totalReceita.toFixed(2).replace(".", ","),
+      totalCusto.toFixed(2).replace(".", ","),
+      totalLucro.toFixed(2).replace(".", ","),
+      totalTroca.toString(),
+    ]);
 
     const csv = [header, ...lines].map((row) => row.join(";")).join("\n");
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
@@ -56,15 +78,29 @@ export default function RelatorioView({
 
     autoTable(doc, {
       startY: 30,
-      head: [["Produto", "Unidade", "Qtd. vendida", "Receita (R$)", "Qtd. trocas"]],
+      head: [
+        ["Produto", "Unidade", "Qtd. vendida", "Receita", "A pagar", "Lucro", "Qtd. trocas"],
+      ],
       body: rows.map((r) => [
         r.name,
         r.unit,
         r.qtdVendida.toString(),
         formatBRL(r.receita),
+        formatBRL(r.custo),
+        formatBRL(r.lucro),
         r.qtdTroca.toString(),
       ]),
-      foot: [["Total", "", totalQtd.toString(), formatBRL(totalReceita), totalTroca.toString()]],
+      foot: [
+        [
+          "Total",
+          "",
+          totalQtd.toString(),
+          formatBRL(totalReceita),
+          formatBRL(totalCusto),
+          formatBRL(totalLucro),
+          totalTroca.toString(),
+        ],
+      ],
       headStyles: { fillColor: [92, 58, 33] },
       footStyles: { fillColor: [232, 201, 160], textColor: [64, 40, 15] },
     });
@@ -97,6 +133,8 @@ export default function RelatorioView({
               <th className="px-3 py-2 font-medium">Unidade</th>
               <th className="px-3 py-2 text-right font-medium">Qtd. vendida</th>
               <th className="px-3 py-2 text-right font-medium">Receita</th>
+              <th className="px-3 py-2 text-right font-medium">A pagar</th>
+              <th className="px-3 py-2 text-right font-medium">Lucro</th>
               <th className="px-3 py-2 text-right font-medium">Qtd. trocas</th>
             </tr>
           </thead>
@@ -107,6 +145,10 @@ export default function RelatorioView({
                 <td className="px-3 py-2 text-brand-brown/70">{r.unit}</td>
                 <td className="px-3 py-2 text-right">{r.qtdVendida}</td>
                 <td className="px-3 py-2 text-right">{formatBRL(r.receita)}</td>
+                <td className="px-3 py-2 text-right">{formatBRL(r.custo)}</td>
+                <td className={`px-3 py-2 text-right ${r.lucro < 0 ? "text-red-600" : ""}`}>
+                  {formatBRL(r.lucro)}
+                </td>
                 <td className="px-3 py-2 text-right">{r.qtdTroca}</td>
               </tr>
             ))}
@@ -118,6 +160,10 @@ export default function RelatorioView({
               </td>
               <td className="px-3 py-2 text-right">{totalQtd}</td>
               <td className="px-3 py-2 text-right">{formatBRL(totalReceita)}</td>
+              <td className="px-3 py-2 text-right">{formatBRL(totalCusto)}</td>
+              <td className={`px-3 py-2 text-right ${totalLucro < 0 ? "text-red-600" : ""}`}>
+                {formatBRL(totalLucro)}
+              </td>
               <td className="px-3 py-2 text-right">{totalTroca}</td>
             </tr>
           </tfoot>

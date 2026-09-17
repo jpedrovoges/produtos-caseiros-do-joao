@@ -3,6 +3,8 @@ export interface Product {
   name: string;
   unit: string;
   price: number;
+  cost: number;
+  profit: number;
   active: boolean;
   sort_order: number;
   created_at: string;

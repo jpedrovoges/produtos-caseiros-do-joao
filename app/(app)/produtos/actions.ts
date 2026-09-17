@@ -8,6 +8,8 @@ export async function createProduct(formData: FormData) {
   const name = String(formData.get("name") || "").trim();
   const unit = String(formData.get("unit") || "unidade").trim() || "unidade";
   const price = Number(formData.get("price") || 0);
+  const cost = Number(formData.get("cost") || 0);
+  const profit = Number(formData.get("profit") || 0);
   if (!name) return;
 
   const { data: maxRow } = await supabase
@@ -18,12 +20,15 @@ export async function createProduct(formData: FormData) {
     .maybeSingle();
   const nextOrder = (maxRow?.sort_order ?? 0) + 1;
 
-  await supabase.from("products").insert({ name, unit, price, sort_order: nextOrder });
+  await supabase.from("products").insert({ name, unit, price, cost, profit, sort_order: nextOrder });
   revalidatePath("/produtos");
   revalidatePath("/pedidos");
 }
 
-export async function updateProduct(id: string, fields: { name?: string; unit?: string; price?: number }) {
+export async function updateProduct(
+  id: string,
+  fields: { name?: string; unit?: string; price?: number; cost?: number; profit?: number },
+) {
   const supabase = await createClient();
   const { error } = await supabase.from("products").update(fields).eq("id", id);
   if (error) throw error;
