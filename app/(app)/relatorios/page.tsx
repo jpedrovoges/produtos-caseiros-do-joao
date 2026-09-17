@@ -19,7 +19,9 @@ export default async function RelatoriosPage({
     supabase.from("products").select("*").eq("active", true).order("sort_order"),
     supabase
       .from("order_items")
-      .select("quantity, unit_price, type, product_id, orders!inner(order_date)")
+      .select(
+        "quantity, unit_price, type, product_id, orders!inner(order_date, customers(free))"
+      )
       .gte("orders.order_date", weekStartISO)
       .lte("orders.order_date", weekEndISO),
   ]);
@@ -32,6 +34,8 @@ export default async function RelatoriosPage({
     byProduct[p.id] = { qtdVendida: 0, receitaBruta: 0, qtdTroca: 0, valorTroca: 0 };
   }
   for (const item of items || []) {
+    // Cliente "sem cobrança" não entra no relatório semanal (nem quantidade, nem valor).
+    if ((item as any).orders?.customers?.free) continue;
     const bucket = byProduct[item.product_id];
     if (!bucket) continue;
     const valor = Number(item.quantity) * Number(item.unit_price);
