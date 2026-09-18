@@ -10,7 +10,6 @@ export interface ReportRow {
   receita: number;
   custo: number;
   lucro: number;
-  qtdTroca: number;
 }
 
 export default function RelatorioView({
@@ -24,7 +23,6 @@ export default function RelatorioView({
   const totalCusto = rows.reduce((s, r) => s + r.custo, 0);
   const totalLucro = rows.reduce((s, r) => s + r.lucro, 0);
   const totalQtd = rows.reduce((s, r) => s + r.qtdVendida, 0);
-  const totalTroca = rows.reduce((s, r) => s + r.qtdTroca, 0);
 
   function exportCSV() {
     const header = [
@@ -34,7 +32,6 @@ export default function RelatorioView({
       "Receita (R$)",
       "A pagar (R$)",
       "Lucro (R$)",
-      "Qtd. trocas",
     ];
     const lines = rows.map((r) => [
       r.name,
@@ -43,7 +40,6 @@ export default function RelatorioView({
       r.receita.toFixed(2).replace(".", ","),
       r.custo.toFixed(2).replace(".", ","),
       r.lucro.toFixed(2).replace(".", ","),
-      r.qtdTroca.toString().replace(".", ","),
     ]);
     lines.push([
       "Total",
@@ -52,7 +48,6 @@ export default function RelatorioView({
       totalReceita.toFixed(2).replace(".", ","),
       totalCusto.toFixed(2).replace(".", ","),
       totalLucro.toFixed(2).replace(".", ","),
-      totalTroca.toString(),
     ]);
 
     const csv = [header, ...lines].map((row) => row.join(";")).join("\n");
@@ -78,9 +73,7 @@ export default function RelatorioView({
 
     autoTable(doc, {
       startY: 30,
-      head: [
-        ["Produto", "Unidade", "Qtd. vendida", "Receita", "A pagar", "Lucro", "Qtd. trocas"],
-      ],
+      head: [["Produto", "Unidade", "Qtd. vendida", "Receita", "A pagar", "Lucro"]],
       body: rows.map((r) => [
         r.name,
         r.unit,
@@ -88,7 +81,6 @@ export default function RelatorioView({
         formatBRL(r.receita),
         formatBRL(r.custo),
         formatBRL(r.lucro),
-        r.qtdTroca.toString(),
       ]),
       foot: [
         [
@@ -98,7 +90,6 @@ export default function RelatorioView({
           formatBRL(totalReceita),
           formatBRL(totalCusto),
           formatBRL(totalLucro),
-          totalTroca.toString(),
         ],
       ],
       headStyles: { fillColor: [92, 58, 33] },
@@ -135,7 +126,6 @@ export default function RelatorioView({
               <th className="px-3 py-2 text-right font-medium">Receita</th>
               <th className="px-3 py-2 text-right font-medium">A pagar</th>
               <th className="px-3 py-2 text-right font-medium">Lucro</th>
-              <th className="px-3 py-2 text-right font-medium">Qtd. trocas</th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +139,6 @@ export default function RelatorioView({
                 <td className={`px-3 py-2 text-right ${r.lucro < 0 ? "text-red-600" : ""}`}>
                   {formatBRL(r.lucro)}
                 </td>
-                <td className="px-3 py-2 text-right">{r.qtdTroca}</td>
               </tr>
             ))}
           </tbody>
@@ -164,7 +153,6 @@ export default function RelatorioView({
               <td className={`px-3 py-2 text-right ${totalLucro < 0 ? "text-red-600" : ""}`}>
                 {formatBRL(totalLucro)}
               </td>
-              <td className="px-3 py-2 text-right">{totalTroca}</td>
             </tr>
           </tfoot>
         </table>

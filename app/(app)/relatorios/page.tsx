@@ -19,53 +19,46 @@ export default async function RelatoriosPage({
     supabase.from("products").select("*").eq("active", true).order("sort_order"),
     supabase
       .from("order_items")
-      .select(
-        "quantity, unit_price, type, product_id, orders!inner(order_date, customers(free))"
-      )
+      .select("quantity, type, product_id, orders!inner(order_date, customers(free))")
       .gte("orders.order_date", weekStartISO)
       .lte("orders.order_date", weekEndISO),
   ]);
 
-  const byProduct: Record<
-    string,
-    { qtdVendida: number; receitaBruta: number; qtdTroca: number; valorTroca: number }
-  > = {};
+  // "venda" guarda a quantidade bruta do dia (já inclui as unidades dadas em troca);
+  // "troca" guarda quantas dessas unidades foram troca. O vendido líquido é a diferença.
+  const byProduct: Record<string, { qtdVendaBruta: number; qtdTroca: number }> = {};
   for (const p of products || []) {
-    byProduct[p.id] = { qtdVendida: 0, receitaBruta: 0, qtdTroca: 0, valorTroca: 0 };
+    byProduct[p.id] = { qtdVendaBruta: 0, qtdTroca: 0 };
   }
   for (const item of items || []) {
     // Cliente "sem cobrança" não entra no relatório semanal (nem quantidade, nem valor).
     if ((item as any).orders?.customers?.free) continue;
     const bucket = byProduct[item.product_id];
     if (!bucket) continue;
-    const valor = Number(item.quantity) * Number(item.unit_price);
     if (item.type === "troca") {
       bucket.qtdTroca += Number(item.quantity);
-      bucket.valorTroca += valor;
     } else {
-      bucket.qtdVendida += Number(item.quantity);
-      bucket.receitaBruta += valor;
+      bucket.qtdVendaBruta += Number(item.quantity);
     }
   }
 
   const rows: ReportRow[] = (products || []).map((p) => {
     const bucket = byProduct[p.id];
-    const qtdVendida = bucket?.qtdVendida ?? 0;
-    const qtdTroca = bucket?.qtdTroca ?? 0;
-    const custoUnit = Number(p.cost) || 0;
+    // Quantidade líquida: já descontada a troca.
+    const qtdVendida = (bucket?.qtdVendaBruta ?? 0) - (bucket?.qtdTroca ?? 0);
+    const precoUnit = Number(p.price) || 0;
     const lucroUnit = Number(p.profit) || 0;
+    // Custo derivado do preço menos o lucro, garantindo que custo + lucro = preço de venda.
+    const custoUnit = precoUnit - lucroUnit;
     return {
       productId: p.id,
       name: p.name,
       unit: p.unit,
       qtdVendida,
-      // Receita já descontada do valor das trocas (troca é valor que não é recebido).
-      receita: (bucket?.receitaBruta ?? 0) - (bucket?.valorTroca ?? 0),
-      // A troca também foi produzida/comprada, então entra no custo a pagar.
-      custo: (qtdVendida + qtdTroca) * custoUnit,
-      // A troca não gera lucro e ainda consome o custo da unidade entregue.
-      lucro: qtdVendida * lucroUnit - qtdTroca * custoUnit,
-      qtdTroca,
+      // Valor calculado a partir da tabela de produtos (preço atual), não do unit_price gravado no pedido.
+      receita: qtdVendida * precoUnit,
+      custo: qtdVendida * custoUnit,
+      lucro: qtdVendida * lucroUnit,
     };
   });
 
