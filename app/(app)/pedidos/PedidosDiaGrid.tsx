@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { upsertItem, copyDayToNextWeek } from "./actions";
+import { upsertItem, copyDayToNextWeek, removeCustomerFromDay } from "./actions";
 import { formatBRL, formatDatePtBR, parseISODate } from "@/lib/utils";
 import type { Product, Customer } from "@/types/database";
 
@@ -107,8 +107,36 @@ export default function PedidosDiaGrid({
     setSearchOpen(false);
   }
 
-  function removeCustomer(id: string) {
+  async function removeCustomer(id: string) {
+    const customer = customers.find((c) => c.id === id);
+    const hasContent = products.some((p) => {
+      const cell = getCell(id, p.id);
+      return cell.quantity > 0 || cell.trocaQuantity > 0;
+    });
+    if (
+      hasContent &&
+      !window.confirm(`Remover ${customer?.name ?? "cliente"} desse dia? O pedido lançado será apagado.`)
+    ) {
+      return;
+    }
+
     setVisibleIds((prev) => prev.filter((existing) => existing !== id));
+    try {
+      await removeCustomerFromDay(id, date);
+      setCells((prev) => {
+        const next = { ...prev };
+        for (const p of products) delete next[cellKey(id, p.id)];
+        return next;
+      });
+      setShowTroca((prev) => {
+        const next = { ...prev };
+        for (const p of products) delete next[cellKey(id, p.id)];
+        return next;
+      });
+    } catch {
+      setVisibleIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      window.alert("Erro ao remover o cliente desse dia. Tente novamente.");
+    }
   }
 
   function rowStatus(customerId: string): Status {

@@ -97,6 +97,23 @@ export async function upsertItem(params: {
   return { ok: true };
 }
 
+export async function removeCustomerFromDay(customerId: string, date: string) {
+  const supabase = await createClient();
+
+  // order_items são apagados em cascata (on delete cascade)
+  const { error } = await supabase
+    .from("orders")
+    .delete()
+    .eq("customer_id", customerId)
+    .eq("order_date", date);
+
+  if (error) throw error;
+
+  revalidatePath("/pedidos");
+  revalidatePath("/relatorios");
+  return { ok: true };
+}
+
 export async function copyDayToNextWeek(date: string) {
   const supabase = await createClient();
   const nextDate = addDays(date, 7);
