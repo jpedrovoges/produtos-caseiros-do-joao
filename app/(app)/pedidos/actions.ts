@@ -66,6 +66,7 @@ export async function upsertItem(params: {
     }
 
     revalidatePath("/pedidos");
+  revalidatePath("/vendas");
     revalidatePath("/relatorios");
     return { ok: true };
   }
@@ -93,6 +94,7 @@ export async function upsertItem(params: {
   if (error) throw error;
 
   revalidatePath("/pedidos");
+  revalidatePath("/vendas");
   revalidatePath("/relatorios");
   return { ok: true };
 }
@@ -110,6 +112,7 @@ export async function removeCustomerFromDay(customerId: string, date: string) {
   if (error) throw error;
 
   revalidatePath("/pedidos");
+  revalidatePath("/vendas");
   revalidatePath("/relatorios");
   return { ok: true };
 }
@@ -150,6 +153,7 @@ export async function copyDayToNextWeek(date: string) {
   }
 
   revalidatePath("/pedidos");
+  revalidatePath("/vendas");
   revalidatePath("/relatorios");
   return { copied, nextDate };
 }
